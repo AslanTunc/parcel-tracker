@@ -1,0 +1,35 @@
+# Python virtual environments and bytecode
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Local environment & database files
+.env
+.env.*
+!.env.example
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Test / report artifacts
+log.html
+report.html
+output.xml
+.pytest_cache/
+
+# Terraform state & sensitive variables
+terraform/.terraform/
+terraform/*.tfvars
+!terraform/terraform.tfvars.example
+terraform/*.tfstate
+terraform/*.tfstate.*
+terraform/crash.log
+
+# IDE & OS
+.vscode/
+.DS_Store
+Thumbs.db

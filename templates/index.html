@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MeritoTrack — Parcel &amp; Shipment Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z" />
+            <path d="m3.3 7 8.7 5 8.7-5" />
+            <path d="M12 22V12" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">MeritoTrack</h1>
+          <p class="brand-subtitle">3-Tier Cloud Parcel &amp; Shipment Tracker</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button
+          type="button"
+          id="health-badge"
+          class="health-badge health-checking"
+          title="Click to refresh /health endpoint (useful for K8s pod &amp; rollout demos)"
+        >
+          <span class="health-dot"></span>
+          <span id="health-text">Checking /health...</span>
+          <span class="health-meta">
+            v<span id="meta-version">{{ app_version }}</span> &middot;
+            Pod: <code id="meta-hostname">{{ hostname }}</code>
+          </span>
+        </button>
+
+        <button type="button" id="open-create-btn" class="btn btn-primary">
+          + New Shipment
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="kpi-grid" aria-label="Shipment Summary">
+      <article class="kpi-card">
+        <span class="kpi-label">Total Shipments</span>
+        <strong class="kpi-value" id="kpi-total">0</strong>
+        <span class="kpi-hint">All tracked parcels</span>
+      </article>
+      <article class="kpi-card kpi-active">
+        <span class="kpi-label">Active in Pipeline</span>
+        <strong class="kpi-value" id="kpi-active">0</strong>
+        <span class="kpi-hint">Created, In Transit &amp; Out for Delivery</span>
+      </article>
+      <article class="kpi-card kpi-delivered">
+        <span class="kpi-label">Delivered</span>
+        <strong class="kpi-value" id="kpi-delivered">0</strong>
+        <span class="kpi-hint">Completed deliveries</span>
+      </article>
+      <article class="kpi-card kpi-delayed">
+        <span class="kpi-label">Delayed</span>
+        <strong class="kpi-value" id="kpi-delayed">0</strong>
+        <span class="kpi-hint">Requires attention</span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="toolbar">
+        <div class="search-wrap">
+          <label for="search-input" class="sr-only">Search shipments</label>
+          <input
+            id="search-input"
+            type="search"
+            class="search-input"
+            placeholder="Track by code (e.g. TRK-2026-WRO001), city, sender, or recipient..."
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="filter-chips" id="filter-chips" role="group" aria-label="Filter by shipment status">
+          <button type="button" class="chip active" data-status="All">All</button>
+          {% for status in statuses %}
+          <button type="button" class="chip" data-status="{{ status }}">{{ status }}</button>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="shipments-table">
+          <thead>
+            <tr>
+              <th>Tracking #</th>
+              <th>Route &amp; Progress</th>
+              <th>Sender / Recipient</th>
+              <th>Current Location</th>
+              <th>Weight</th>
+              <th>Status</th>
+              <th>Updated</th>
+              <th class="text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="shipments-tbody">
+            <tr>
+              <td colspan="8" class="empty-state">Loading shipments...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div
+    id="shipment-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+  >
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">New Shipment</h2>
+        <button type="button" id="close-modal-btn" class="icon-btn" aria-label="Close modal">&times;</button>
+      </div>
+
+      <form id="shipment-form" novalidate>
+        <input type="hidden" id="field-id" />
+        <div id="form-error" class="form-error hidden" role="alert"></div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="field-tracking">Tracking Number <span class="muted">(optional)</span></label>
+            <input
+              id="field-tracking"
+              name="tracking_number"
+              type="text"
+              placeholder="Auto-generated if left blank"
+              maxlength="40"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="field-weight">Weight (kg) *</label>
+            <input
+              id="field-weight"
+              name="weight_kg"
+              type="number"
+              step="0.1"
+              min="0.1"
+              placeholder="e.g. 2.5"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="field-sender">Sender Name *</label>
+            <input
+              id="field-sender"
+              name="sender_name"
+              type="text"
+              placeholder="e.g. Merito Logistics Hub"
+              maxlength="100"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="field-recipient">Recipient Name *</label>
+            <input
+              id="field-recipient"
+              name="recipient_name"
+              type="text"
+              placeholder="e.g. Jan Kowalski"
+              maxlength="100"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="field-origin">Origin City *</label>
+            <input
+              id="field-origin"
+              name="origin_city"
+              type="text"
+              placeholder="e.g. Wrocław"
+              maxlength="80"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="field-destination">Destination City *</label>
+            <input
+              id="field-destination"
+              name="destination_city"
+              type="text"
+              placeholder="e.g. Warsaw"
+              maxlength="80"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="field-status">Status *</label>
+            <select id="field-status" name="status" required>
+              {% for status in statuses %}
+              <option value="{{ status }}">{{ status }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="field-location">Current Location</label>
+            <input
+              id="field-location"
+              name="current_location"
+              type="text"
+              placeholder="Defaults to Origin City"
+              maxlength="100"
+            />
+          </div>
+
+          <div class="form-group form-group-full">
+            <label for="field-notes">Handling Notes</label>
+            <input
+              id="field-notes"
+              name="notes"
+              type="text"
+              placeholder="Optional delivery or customs notes"
+              maxlength="255"
+            />
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="cancel-modal-btn" class="btn btn-secondary">Cancel</button>
+          <button type="submit" id="save-shipment-btn" class="btn btn-primary">Save Shipment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

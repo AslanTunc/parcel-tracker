@@ -1,0 +1,11 @@
+# Copy this file to terraform.tfvars locally and fill in your real values.
+# NEVER commit terraform.tfvars to Git or include it in Moodle .zip submissions!
+
+render_api_key  = "rnd_REPLACE_WITH_YOUR_RENDER_API_KEY"
+render_owner_id = "tea-REPLACE_WITH_YOUR_RENDER_OWNER_ID"
+region          = "frankfurt"
+db_name         = "parcel-tracker-pgdb"
+app_name        = "parcel-tracker-app"
+ghcr_image_url  = "ghcr.io/YOUR_GITHUB_USERNAME/parcel-tracker"
+image_tag       = "latest"
+app_version     = "1.0"

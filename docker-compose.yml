@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: parcel-tracker-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-parceluser}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parcelpass}
+      POSTGRES_DB: ${POSTGRES_DB:-parceldb}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-parceluser} -d ${POSTGRES_DB:-parceldb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build: .
+    container_name: parcel-tracker-web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:-parceluser}:${POSTGRES_PASSWORD:-parcelpass}@db:5432/${POSTGRES_DB:-parceldb}
+      PORT: "5000"
+      APP_VERSION: ${APP_VERSION:-1.0}
+
+volumes:
+  postgres_data:

@@ -1,0 +1,15 @@
+.env
+.env.*
+.venv/
+venv/
+instance/
+.git/
+.github/
+__pycache__/
+*.pyc
+*.db
+*.sqlite3
+tests/
+terraform/
+k8s/
+README.md
