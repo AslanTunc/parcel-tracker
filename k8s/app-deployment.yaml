@@ -21,8 +21,8 @@ spec:
     spec:
       containers:
         - name: parcel-tracker-app
-          # Replace YOUR_GITHUB_USERNAME with your lowercase GitHub username before deploying
-          image: ghcr.io/YOUR_GITHUB_USERNAME/parcel-tracker:latest
+          # Container image built and pushed by GitHub Actions to GHCR
+          image: ghcr.io/aslantunc/parcel-tracker:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
